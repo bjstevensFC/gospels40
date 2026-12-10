@@ -23,6 +23,7 @@ button{font:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 </head>
 <body>
 
@@ -45,6 +46,24 @@ button{font:inherit;cursor:pointer}
 .cell.done i{display:none}
 .cell.next{box-shadow:0 0 0 2px var(--bandink)}
 .status{max-width:1080px;margin:14px auto 0;font-size:13px;color:#c9cdbb;min-height:20px}
+.status{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.who{color:#e9ecdf}.who button{background:none;border:0;color:#e9ecdf;text-decoration:underline;padding:0 0 0 6px;min-height:32px}
+body.out .grid,body.out .stat,body.out .acts,body.out main,body.out .who{display:none}
+body.in #gate{display:none}
+body.out .hd{grid-template-columns:minmax(0,1fr)}
+#gate{max-width:1080px;margin:0 auto;padding:clamp(24px,4vw,48px) max(5vw,16px) 64px}
+.card{max-width:420px;border:1px solid var(--line);border-radius:16px;padding:24px;background:var(--bg)}
+.tabs{display:flex;gap:6px;margin-bottom:18px;background:var(--soft);border-radius:999px;padding:4px}
+.tabs button{flex:1;min-height:40px;border:0;border-radius:999px;background:none;color:var(--mute);font-weight:500}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.fld{display:block;margin-bottom:14px;font-size:14px;font-weight:500}
+.fld input{display:block;width:100%;margin-top:6px;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.fld small{display:block;font-weight:400;color:var(--mute);margin-top:4px}
+.go{width:100%;min-height:46px;border:0;border-radius:999px;background:var(--accent);color:var(--bg);font-weight:600;margin-top:4px}
+.go:disabled{opacity:.6;cursor:wait}
+.msg{min-height:22px;margin-top:12px;font-size:14px}.msg.err{color:light-dark(#a32d2d,#e39191)}
+.help{margin-top:14px;font-size:13px;color:var(--mute)}
+.only-up{display:none}.up .only-up{display:block}
 @media(max-width:720px){.hd{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}.cell{font-size:12px;border-radius:8px}}
 </style>
 <header class="band">
@@ -60,7 +79,7 @@ button{font:inherit;cursor:pointer}
     </div>
     <div class="grid" id="grid" aria-label="Forty days of progress"></div>
   </div>
-  <div class="status" id="status" role="status">Loading your progress…</div>
+  <div class="status"><span id="status" role="status">Loading…</span><span class="who" id="who"></span></div>
 </header>
 
 <style>
@@ -102,6 +121,19 @@ li.on .et{color:var(--mute)}
 .cf .no{background:#a32d2d;color:#fff;border-color:#a32d2d}
 @media(max-width:600px){.ev{padding-left:8px}.dn{width:44px}.dt h2{font-size:18px}}
 </style>
+<section id="gate">
+  <div class="card" id="card">
+    <div class="tabs" role="tablist"><button type="button" role="tab" id="tIn" aria-selected="true">Sign in</button><button type="button" role="tab" id="tUp" aria-selected="false">Create account</button></div>
+    <form id="af" novalidate>
+      <label class="fld">Email<input type="email" id="em" autocomplete="email" required></label>
+      <label class="fld">Password<input type="password" id="pw" autocomplete="current-password" required minlength="8"><small class="only-up">At least 8 characters.</small></label>
+      <label class="fld only-up">Church sign-up code<input type="text" id="code" autocomplete="off" autocapitalize="characters"><small>Ask the church office if you don’t have it.</small></label>
+      <button class="go" id="sub" type="submit">Sign in</button>
+      <div class="msg" id="msg" role="alert"></div>
+    </form>
+    <p class="help">Forgot your password? Contact the church office and we’ll reset it for you.</p>
+  </div>
+</section>
 <main>
   <div class="key"><span style="--c:var(--mt)">Matthew</span><span style="--c:var(--mk)">Mark</span><span style="--c:var(--lk)">Luke</span><span style="--c:var(--jn)">John</span>
     <label class="ver" for="ver">Open passages in <select id="ver"><option>ESV</option><option>NIV</option><option>NLT</option><option>CSB</option><option>NASB</option><option>NKJV</option><option>KJV</option><option>NRSVUE</option></select> on Bible Gateway</label></div>
@@ -122,7 +154,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 /* "Luke 3:19–20, 4:14" -> "Luke 3:19-20; Luke 4:14" */
 function bgq(label){
   const sp=label.indexOf(' '),book=label.slice(0,sp);let ch='';
-  return label.slice(sp+1).split(', ').map(p=>{p=p.replace(/\u2013/g,'-');if(p.includes(':'))ch=p.split(':')[0];else p=ch+':'+p;return book+' '+p}).join('; ');
+  return label.slice(sp+1).split(', ').map(p=>{p=p.replace(/–/g,'-');if(p.includes(':'))ch=p.split(':')[0];else p=ch+':'+p;return book+' '+p}).join('; ');
 }
 let VER='ESV';try{VER=localStorage.getItem('gospels40-ver')||'ESV'}catch(e){}
 function setLinks(){document.querySelectorAll('a.bg').forEach(a=>{a.href='https://www.biblegateway.com/passage/?search='+encodeURIComponent(a.dataset.q)+'&version='+encodeURIComponent(VER)})}
@@ -166,26 +198,24 @@ function openDay(d,scroll){
 function setStatus(t){$('#status').textContent=t}
 function enable(){ready=true;document.querySelectorAll('.chk').forEach(c=>c.disabled=false)}
 
-/* ---- saving ---- */
-const writing={},dirty={};
-async function saveDay(d){
-  if(!store){try{localStorage.setItem(LKEY,JSON.stringify([...done]))}catch(e){}return}
-  if(writing[d]){dirty[d]=true;return}
-  writing[d]=true;setStatus('Saving…');
-  try{
-    do{dirty[d]=false;
-      const list=DAYS[d-1].e.map(e=>e[0]).filter(n=>done.has(n));
-      await store.doc('day-'+String(d).padStart(2,'0')).set({day:d,done:list});
-    }while(dirty[d]);
-    setStatus('Saved to your account. Your checkmarks are private to you.');
-  }catch(e){setStatus('Couldn’t save just now. Your last change may not be kept; try again in a moment.')}
-  writing[d]=false;
+/* ---- saving (Supabase) ---- */
+const SB_URL='https://kmwfrdmdyjfxzzohquis.supabase.co', SB_KEY='sb_publishable_8ZW7XOD5K92KbQKEsqCVUQ_EdtwFu5A';
+const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
+let queue=Promise.resolve(), pending=0, uid=null;
+function saveNums(nums,on){
+  pending++;setStatus('Saving…');
+  queue=queue.then(async()=>{
+    const r=on?await sb.from('reading_progress').upsert(nums.map(n=>({user_id:uid,event_id:n})),{onConflict:'user_id,event_id',ignoreDuplicates:true})
+              :await sb.from('reading_progress').delete().eq('user_id',uid).in('event_id',nums);
+    if(r.error)throw r.error;
+  }).then(()=>{if(--pending===0)setStatus('Saved to your account.')},
+          ()=>{pending--;setStatus('Couldn’t save just now. Check your connection and try again.')});
 }
 function change(nums,on){
   if(!ready)return;
-  const days=new Set();
-  nums.forEach(n=>{on?done.add(n):done.delete(n);days.add(dayOfEv[n])});
-  render();days.forEach(saveDay);
+  nums=nums.filter(n=>on!==done.has(n));if(!nums.length){render();return}
+  nums.forEach(n=>{on?done.add(n):done.delete(n)});
+  render();saveNums(nums,on);
 }
 
 /* ---- events ---- */
@@ -209,35 +239,64 @@ $('#rsy').addEventListener('click',()=>{$('#cf').classList.remove('show');$('#rs
 
 render();
 
-/* ---- load: account first, this device as fallback ---- */
-function useLocal(msg){
-  store=null;
-  try{done=new Set(JSON.parse(localStorage.getItem(LKEY)||'[]'))}catch(e){done=new Set()}
-  render();enable();setStatus(msg);
+/* ---- accounts ---- */
+let mode='in';
+function setMode(m){mode=m;$('#card').classList.toggle('up',m==='up');$('#tIn').setAttribute('aria-selected',m==='in');$('#tUp').setAttribute('aria-selected',m==='up');
+  $('#sub').textContent=m==='up'?'Create account':'Sign in';$('#pw').autocomplete=m==='up'?'new-password':'current-password';msg('')}
+function msg(t,err){const m=$('#msg');m.textContent=t;m.classList.toggle('err',!!err)}
+$('#tIn').addEventListener('click',()=>setMode('in'));$('#tUp').addEventListener('click',()=>setMode('up'));
+function friendly(e){const t=(e&&e.message)||'';
+  if(/invalid login/i.test(t))return 'That email and password don’t match an account.';
+  if(/already registered|already exists/i.test(t))return 'There’s already an account with that email. Try signing in.';
+  if(/sign-up code|signup code/i.test(t))return t;
+  if(/password/i.test(t)&&/least|short|weak/i.test(t))return 'Please choose a password of at least 8 characters.';
+  if(/fetch|network/i.test(t))return 'Couldn’t reach the server. Check your connection.';
+  return t||'Something went wrong. Please try again.'}
+$('#af').addEventListener('submit',async e=>{
+  e.preventDefault();if(!sb){msg('Sign-in is unavailable right now. Please try again later.',true);return}
+  const email=$('#em').value.trim(),password=$('#pw').value,code=$('#code').value.trim();
+  if(!/^\S+@\S+\.\S+$/.test(email)){msg('Please enter your email address.',true);$('#em').focus();return}
+  if(password.length<8){msg('Passwords are at least 8 characters.',true);$('#pw').focus();return}
+  if(mode==='up'&&!code){msg('Please enter the church sign-up code.',true);$('#code').focus();return}
+  $('#sub').disabled=true;msg(mode==='up'?'Creating your account…':'Signing in…');
+  const r=mode==='up'?await sb.auth.signUp({email,password,options:{data:{signup_code:code}}})
+                     :await sb.auth.signInWithPassword({email,password});
+  $('#sub').disabled=false;
+  if(r.error){msg(friendly(r.error),true);return}
+  if(mode==='up'&&!r.data.session){msg('Account created. Please sign in.');setMode('in');return}
+  msg('');
+});
+async function loadProgress(user){
+  uid=user.id;ready=false;document.querySelectorAll('.chk').forEach(c=>c.disabled=true);
+  document.body.classList.remove('out');document.body.classList.add('in');
+  $('#who').innerHTML='Signed in as <span></span><button type="button" id="so">Sign out</button>';
+  $('#who span').textContent=user.email||'';
+  $('#so').addEventListener('click',async()=>{await sb.auth.signOut()});
+  setStatus('Loading your progress…');
+  const r=await sb.from('reading_progress').select('event_id');
+  if(r.error){setStatus('Couldn’t load your progress. Please refresh the page.');return}
+  done=new Set(r.data.map(x=>x.event_id).filter(n=>dayOfEv[n]));
+  /* bring over ticks saved on this device before accounts existed */
+  let local=[];try{local=JSON.parse(localStorage.getItem(LKEY)||'[]').filter(n=>dayOfEv[n]&&!done.has(n))}catch(e){}
+  render();enable();setStatus('Saved to your account.');
+  if(local.length){change(local,true);try{localStorage.removeItem(LKEY)}catch(e){}}
   const f=DAYS.find(d=>d.e.some(e=>!done.has(e[0])));if(f)openDay(f.d,false);
 }
-(async()=>{
-  if(!window.claude){useLocal('Your progress is saved in this browser on this device.');return}
-  let settled=false;
-  const timer=setTimeout(()=>{if(!settled){settled=true;useLocal('Couldn’t reach your account, so progress is saved on this device for now.')}},10000);
-  try{
-    const db=window.claude?await window.claude.use('db'):null;
-    const user=window.claude?await window.claude.use('user'):null;
-    const id=user?await user.id():null;
-    if(!db||!id){if(!settled){settled=true;clearTimeout(timer);useLocal('Sign in to save progress to your account. For now it is saved on this device.')}return}
-    store=db.collection('data/users/'+id);
-    store.onSnapshot(snap=>{
-      if(settled&&!store)return;
-      const next=new Set();
-      snap.docs.forEach(s=>{const v=s.data();(v&&Array.isArray(v.done)?v.done:[]).forEach(n=>{if(dayOfEv[n])next.add(n)})});
-      if(!Object.values(writing).some(Boolean))done=next;
-      render();
-      if(!settled){settled=true;clearTimeout(timer);enable();
-        setStatus('Saved to your account. Your checkmarks are private to you.');
-        const f=DAYS.find(d=>d.e.some(e=>!done.has(e[0])));if(f)openDay(f.d,false)}
-    },err=>{if(!settled){settled=true;clearTimeout(timer);useLocal('Couldn’t load your account progress, so it is saved on this device for now.')}});
-  }catch(e){if(!settled){settled=true;clearTimeout(timer);useLocal('Progress is saved on this device for now.')}}
-})();
+function signedOut(){
+  uid=null;ready=false;done=new Set();render();
+  document.body.classList.remove('in');document.body.classList.add('out');
+  $('#who').textContent='';setStatus('Sign in to see and save your reading progress.');
+}
+document.body.classList.add('out');
+if(!sb){setStatus('Sign-in is unavailable right now. Please try again later.')}
+else{
+  let cur=null;
+  sb.auth.onAuthStateChange((ev,session)=>{
+    const u=session&&session.user;
+    if(u&&cur!==u.id){cur=u.id;setTimeout(()=>loadProgress(u),0)}
+    else if(!u&&cur!==''){cur='';signedOut()}
+  });
+}
 }
 </script>
 </body>
