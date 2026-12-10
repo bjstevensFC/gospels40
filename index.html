@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>40 Days in the Gospels</title>
+<meta name="claude:search" content="An interactive 40-day reading plan that takes a reader through all four Gospels in chronological order. Each day lists its events with Bible references; ticking every event completes the day, and ticking a day completes its events. A grid of forty squares and a percentage show progress, which is saved to the reader's account. Also called a Bible reading tracker or Gospel harmony checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, devotional, orderly; a daily companion, not a dashboard.
+   IDEA: a printed reading-plan card tucked in a Bible: forty days to tick off.
+   PICTURE: a 7-wide grid of forty day stones that fill as days are finished, beside a large percentage.
+   COLOUR and TYPE: deep olive-ink header band, white page; the four Gospel colours mark references. Newsreader + Inter.
+   LAYOUT: header band with title, grid and progress; then the forty days as expandable rows, one column. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#11140f);--ink:light-dark(#1d2118,#e8ebe2);--mute:light-dark(#646b5c,#9aa290);--line:light-dark(#e3e6dd,#2a3024);--band:light-dark(#26331f,#1a2416);--bandink:#f3f1e7;--accent:light-dark(#3f6b2e,#9cc47f);--soft:light-dark(#f3f6ef,#182014);
+--mt:light-dark(#1f4e79,#8fb6dd);--mk:light-dark(#a32d2d,#e39191);--lk:light-dark(#2e6b3a,#8fcb9b);--jn:light-dark(#8a5a00,#e0b260)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Newsreader,Georgia,serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.band{background:var(--band);color:var(--bandink);padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.hd{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hd h1{font-size:clamp(34px,5vw,52px)}
+.hd p{margin:12px 0 0;color:#d6d9c9;max-width:52ch}
+.stat{display:flex;align-items:baseline;gap:14px;margin-top:22px;flex-wrap:wrap}
+.pct{font-family:Newsreader,Georgia,serif;font-size:clamp(44px,7vw,64px);line-height:1}
+.sub{color:#cfd3c0;font-size:15px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:transparent;color:var(--bandink)}
+.btn.pri{background:var(--bandink);color:var(--band);border-color:var(--bandink);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.cell{aspect-ratio:1;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.04);color:#e9ecdf;font-size:13px;display:grid;place-items:center;position:relative;overflow:hidden;padding:0}
+.cell i{position:absolute;inset:auto 0 0 0;background:rgba(190,220,160,.28);height:0;transition:height .4s}
+.cell b{position:relative;font-weight:500}
+.cell.done{background:#cfe3b8;border-color:#cfe3b8;color:#1f2b18}
+.cell.done i{display:none}
+.cell.next{box-shadow:0 0 0 2px var(--bandink)}
+.status{max-width:1080px;margin:14px auto 0;font-size:13px;color:#c9cdbb;min-height:20px}
+@media(max-width:720px){.hd{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}.cell{font-size:12px;border-radius:8px}}
+</style>
+<header class="band">
+  <div class="hd">
+    <div>
+      <h1>40 Days in the Gospels</h1>
+      <p>Matthew, Mark, Luke, and John read as one story, about 95 verses a day. Tick each passage as you read; finishing them all completes the day.</p>
+      <div class="stat"><span class="pct" id="pct">0%</span><span class="sub" id="sum">0 of 40 days · 0 of 231 events</span></div>
+      <div class="acts">
+        <button class="btn pri" id="go">Go to Day 1</button>
+        <button class="btn" id="exp">Expand all</button>
+      </div>
+    </div>
+    <div class="grid" id="grid" aria-label="Forty days of progress"></div>
+  </div>
+  <div class="status" id="status" role="status">Loading your progress…</div>
+</header>
+
+<style>
+main{max-width:1080px;margin:0 auto;padding:clamp(20px,3vw,40px) max(5vw,16px) 64px}
+.key{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font-size:14px;color:var(--mute);margin-bottom:18px}
+.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+.day{border-bottom:1px solid var(--line)}
+.dh{display:flex;align-items:center;gap:14px;padding:12px 4px;cursor:pointer}
+.dh:hover{background:var(--soft)}
+.chk{appearance:none;width:26px;height:26px;flex:none;border:2px solid var(--mute);border-radius:7px;display:grid;place-items:center;margin:0;cursor:pointer;background:var(--bg)}
+.chk::after{content:"";width:7px;height:13px;border:solid var(--bg);border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px);opacity:0}
+.chk:checked{background:var(--accent);border-color:var(--accent)}.chk:checked::after{opacity:1}
+.chk:indeterminate{border-color:var(--accent)}.chk:indeterminate::after{opacity:1;width:12px;height:0;border-width:0 0 3px 0;border-color:var(--accent);transform:none}
+.chk:disabled{opacity:.45;cursor:wait}
+.dn{font-size:13px;font-weight:600;color:var(--accent);width:54px;flex:none}
+.dt{flex:1}
+.dt h2{font-size:21px}
+.dm{font-size:13px;color:var(--mute);margin-top:3px}
+.tog{background:none;border:0;color:var(--mute);width:44px;height:44px;flex:none;font-size:20px;border-radius:8px;transition:transform .2s}
+.day.open .tog{transform:rotate(90deg)}
+.ev{display:none;list-style:none;margin:0 0 14px;padding:0 0 0 54px}
+.day.open .ev{display:block}
+.ev li{display:flex;gap:12px;align-items:flex-start;padding:8px 4px;border-top:1px dashed var(--line)}
+.ev label{flex:1;cursor:pointer}
+.ev .chk{width:22px;height:22px;border-radius:6px;margin-top:1px}
+.ev .chk::after{width:6px;height:11px}
+.et{font-weight:500}.et small{color:var(--mute);font-weight:600;margin-right:6px}
+.rf{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;margin-top:2px}
+.rf a{white-space:nowrap;font-weight:500;color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent)}
+.rf a:hover{text-decoration-color:currentColor}
+.rf a.all{color:var(--mute);font-weight:400}
+.ver{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--mute)}
+.ver select{font:inherit;font-size:16px;min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+li.on .et{color:var(--mute)}
+.foot{margin-top:28px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.lnk{background:none;border:0;color:var(--mute);text-decoration:underline;min-height:44px;padding:0}
+.cf{display:none;gap:10px;align-items:center}.cf.show{display:flex}
+.cf button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.cf .no{background:#a32d2d;color:#fff;border-color:#a32d2d}
+@media(max-width:600px){.ev{padding-left:8px}.dn{width:44px}.dt h2{font-size:18px}}
+</style>
+<main>
+  <div class="key"><span style="--c:var(--mt)">Matthew</span><span style="--c:var(--mk)">Mark</span><span style="--c:var(--lk)">Luke</span><span style="--c:var(--jn)">John</span>
+    <label class="ver" for="ver">Open passages in <select id="ver"><option>ESV</option><option>NIV</option><option>NLT</option><option>CSB</option><option>NASB</option><option>NKJV</option><option>KJV</option><option>NRSVUE</option></select> on Bible Gateway</label></div>
+  <div id="days"></div>
+  <div class="foot">
+    <span>Event numbers (#) match the printed guides. Read in any translation. Scripture links open Bible Gateway.</span>
+    <span><button class="lnk" id="rs">Reset my progress</button>
+      <span class="cf" id="cf">Clear every checkmark? <button class="no" id="rsy">Clear all</button><button id="rsn">Cancel</button></span></span>
+  </div>
+</main>
+
+<script>
+{
+const DAYS=[{"d":1,"t":"In the Beginning","v":96,"e":[[1,"Luke's Purpose in Writing",[["Lk","Luke 1:1–4"]]],[2,"The Word Became Flesh",[["Jn","John 1:1–18"]]],[3,"The Genealogies of Jesus",[["Mt","Matthew 1:1–17"],["Lk","Luke 3:23–38"]]],[4,"The Birth of John the Baptist Foretold",[["Lk","Luke 1:5–25"]]],[5,"The Birth of Jesus Foretold to Mary",[["Lk","Luke 1:26–38"]]],[6,"Mary Visits Elizabeth",[["Lk","Luke 1:39–45"]]]]},{"d":2,"t":"The Birth of Jesus","v":93,"e":[[7,"Mary's Song",[["Lk","Luke 1:46–56"]]],[8,"The Birth of John the Baptist",[["Lk","Luke 1:57–66"]]],[9,"Zechariah's Song",[["Lk","Luke 1:67–79"]]],[10,"John's Early Years",[["Lk","Luke 1:80"]]],[11,"An Angel Appears to Joseph",[["Mt","Matthew 1:18–25"]]],[12,"The Birth of Jesus",[["Lk","Luke 2:1–7"]]],[13,"The Shepherds and the Angels",[["Lk","Luke 2:8–20"]]],[14,"Jesus Is Circumcised and Named",[["Lk","Luke 2:21"]]],[15,"Jesus Presented at the Temple; Simeon and Anna",[["Lk","Luke 2:22–38"]]],[16,"The Visit of the Magi",[["Mt","Matthew 2:1–12"]]]]},{"d":3,"t":"Childhood, Baptism, and Temptation","v":99,"e":[[17,"The Flight to Egypt and the Massacre at Bethlehem",[["Mt","Matthew 2:13–18"]]],[18,"The Return to Nazareth",[["Mt","Matthew 2:19–23"],["Lk","Luke 2:39"]]],[19,"Jesus Grows in Nazareth",[["Lk","Luke 2:40"]]],[20,"The Boy Jesus at the Temple",[["Lk","Luke 2:41–50"]]],[21,"Jesus Grows in Wisdom and Stature",[["Lk","Luke 2:51–52"]]],[22,"John the Baptist Prepares the Way",[["Mt","Matthew 3:1–6"],["Mk","Mark 1:1–6"],["Lk","Luke 3:1–6"]]],[23,"John's Call to Repentance",[["Mt","Matthew 3:7–10"],["Lk","Luke 3:7–14"]]],[24,"John Points to the One Coming After Him",[["Mt","Matthew 3:11–12"],["Mk","Mark 1:7–8"],["Lk","Luke 3:15–18"]]],[25,"The Baptism of Jesus",[["Mt","Matthew 3:13–17"],["Mk","Mark 1:9–11"],["Lk","Luke 3:21–22"]]],[26,"The Temptation of Jesus",[["Mt","Matthew 4:1–11"],["Mk","Mark 1:12–13"],["Lk","Luke 4:1–13"]]]]},{"d":4,"t":"Come and See","v":94,"e":[[27,"John's Testimony to the Priests and Levites",[["Jn","John 1:19–28"]]],[28,"Behold, the Lamb of God",[["Jn","John 1:29–34"]]],[29,"The First Disciples",[["Jn","John 1:35–51"]]],[30,"The Wedding at Cana",[["Jn","John 2:1–11"]]],[31,"A Brief Stay in Capernaum",[["Jn","John 2:12"]]],[32,"Jesus Cleanses the Temple (First Passover)",[["Jn","John 2:13–22"]]],[33,"Many Believe in Jerusalem",[["Jn","John 2:23–25"]]],[34,"Jesus and Nicodemus",[["Jn","John 3:1–21"]]],[35,"John's Final Testimony About Jesus",[["Jn","John 3:22–36"]]]]},{"d":5,"t":"Living Water and Fishers of Men","v":102,"e":[[36,"John Imprisoned; Jesus Leaves Judea",[["Mt","Matthew 4:12"],["Mk","Mark 1:14"],["Lk","Luke 3:19–20, 4:14"],["Jn","John 4:1–4"]]],[37,"The Woman at the Well",[["Jn","John 4:5–42"]]],[38,"Jesus Begins Preaching in Galilee",[["Mt","Matthew 4:17"],["Mk","Mark 1:15"],["Lk","Luke 4:15"],["Jn","John 4:43–45"]]],[39,"Jesus Heals an Official's Son",[["Jn","John 4:46–54"]]],[40,"Jesus Rejected at Nazareth",[["Lk","Luke 4:16–30"]]],[41,"Jesus Settles in Capernaum",[["Mt","Matthew 4:13–16"]]],[42,"The Call of the Fishermen",[["Mt","Matthew 4:18–22"],["Mk","Mark 1:16–20"],["Lk","Luke 5:1–11"]]]]},{"d":6,"t":"Authority to Heal and Forgive","v":101,"e":[[43,"Jesus Expels an Unclean Spirit in the Synagogue",[["Mk","Mark 1:21–28"],["Lk","Luke 4:31–37"]]],[44,"Jesus Heals Peter's Mother-in-Law and Many Others",[["Mt","Matthew 8:14–17"],["Mk","Mark 1:29–34"],["Lk","Luke 4:38–41"]]],[45,"Jesus Preaches Throughout Galilee",[["Mt","Matthew 4:23–25"],["Mk","Mark 1:35–39"],["Lk","Luke 4:42–44"]]],[46,"Jesus Cleanses a Leper",[["Mt","Matthew 8:1–4"],["Mk","Mark 1:40–45"],["Lk","Luke 5:12–16"]]],[47,"Jesus Heals a Paralytic",[["Mt","Matthew 9:1–8"],["Mk","Mark 2:1–12"],["Lk","Luke 5:17–26"]]],[48,"The Call of Matthew (Levi)",[["Mt","Matthew 9:9–13"],["Mk","Mark 2:13–17"],["Lk","Luke 5:27–32"]]]]},{"d":7,"t":"Lord of the Sabbath","v":100,"e":[[49,"The Question About Fasting",[["Mt","Matthew 9:14–17"],["Mk","Mark 2:18–22"],["Lk","Luke 5:33–39"]]],[50,"The Healing at the Pool of Bethesda",[["Jn","John 5:1–18"]]],[51,"The Authority of the Son",[["Jn","John 5:19–47"]]],[52,"Lord of the Sabbath",[["Mt","Matthew 12:1–8"],["Mk","Mark 2:23–28"],["Lk","Luke 6:1–5"]]],[53,"Jesus Heals a Man's Withered Hand",[["Mt","Matthew 12:9–14"],["Mk","Mark 3:1–6"],["Lk","Luke 6:6–11"]]]]},{"d":8,"t":"The Twelve and the Beatitudes","v":93,"e":[[54,"Crowds Follow Jesus; God's Chosen Servant",[["Mt","Matthew 12:15–21"],["Mk","Mark 3:7–12"]]],[55,"The Twelve Apostles Chosen",[["Mk","Mark 3:13–19"],["Lk","Luke 6:12–16"]]],[56,"The Sermon on the Mount (and on the Plain): The Setting",[["Mt","Matthew 5:1–2"],["Lk","Luke 6:17–19"]]],[57,"The Beatitudes (and Woes)",[["Mt","Matthew 5:3–12"],["Lk","Luke 6:20–26"]]],[58,"Salt and Light",[["Mt","Matthew 5:13–16"]]],[59,"The Fulfillment of the Law",[["Mt","Matthew 5:17–20"]]],[60,"Anger, Adultery, Divorce, and Oaths",[["Mt","Matthew 5:21–37"]]],[61,"Love Your Enemies",[["Mt","Matthew 5:38–48"],["Lk","Luke 6:27–36"]]]]},{"d":9,"t":"The Sermon on the Mount","v":95,"e":[[62,"Giving, Prayer, and Fasting",[["Mt","Matthew 6:1–18"]]],[63,"Treasures in Heaven; Do Not Worry",[["Mt","Matthew 6:19–34"]]],[64,"Judging Others",[["Mt","Matthew 7:1–6"],["Lk","Luke 6:37–42"]]],[65,"Ask, Seek, Knock; the Golden Rule",[["Mt","Matthew 7:7–12"]]],[66,"The Narrow Gate; A Tree and Its Fruit",[["Mt","Matthew 7:13–23"],["Lk","Luke 6:43–45"]]],[67,"The Wise and Foolish Builders",[["Mt","Matthew 7:24–27"],["Lk","Luke 6:46–49"]]],[68,"The Crowds Are Amazed",[["Mt","Matthew 7:28–29"]]],[69,"The Faith of the Centurion",[["Mt","Matthew 8:5–13"],["Lk","Luke 7:1–10"]]]]},{"d":10,"t":"Are You the One Who Is to Come?","v":99,"e":[[70,"Jesus Raises a Widow's Son at Nain",[["Lk","Luke 7:11–17"]]],[71,"John the Baptist's Question",[["Mt","Matthew 11:2–19"],["Lk","Luke 7:18–35"]]],[72,"Woe to Unrepentant Cities; Rest for the Weary",[["Mt","Matthew 11:20–30"]]],[73,"A Sinful Woman Anoints Jesus",[["Lk","Luke 7:36–50"]]],[74,"The Women Who Supported Jesus",[["Lk","Luke 8:1–3"]]],[75,"Jesus and Beelzebul",[["Mt","Matthew 12:22–37"],["Mk","Mark 3:20–30"]]]]},{"d":11,"t":"The Parable of the Sower","v":88,"e":[[76,"The Sign of Jonah",[["Mt","Matthew 12:38–45"]]],[77,"Jesus' Mother and Brothers",[["Mt","Matthew 12:46–50"],["Mk","Mark 3:31–35"],["Lk","Luke 8:19–21"]]],[78,"The Parable of the Sower",[["Mt","Matthew 13:1–23"],["Mk","Mark 4:1–20"],["Lk","Luke 8:4–15"]]],[79,"A Lamp on a Stand",[["Mk","Mark 4:21–25"],["Lk","Luke 8:16–18"]]],[80,"The Parable of the Growing Seed",[["Mk","Mark 4:26–29"]]]]},{"d":12,"t":"Even the Wind and the Sea Obey Him","v":92,"e":[[81,"The Parable of the Weeds",[["Mt","Matthew 13:24–30"]]],[82,"The Mustard Seed and the Leaven",[["Mt","Matthew 13:31–35"],["Mk","Mark 4:30–34"]]],[83,"The Parable of the Weeds Explained",[["Mt","Matthew 13:36–43"]]],[84,"The Hidden Treasure, the Pearl, and the Net",[["Mt","Matthew 13:44–52"]]],[85,"Jesus Calms the Storm",[["Mt","Matthew 8:18, 23–27"],["Mk","Mark 4:35–41"],["Lk","Luke 8:22–25"]]],[86,"The Demons and the Pigs",[["Mt","Matthew 8:28–34"],["Mk","Mark 5:1–20"],["Lk","Luke 8:26–39"]]]]},{"d":13,"t":"Your Faith Has Healed You","v":73,"e":[[87,"Jairus's Daughter and the Woman Who Touched His Cloak",[["Mt","Matthew 9:18–26"],["Mk","Mark 5:21–43"],["Lk","Luke 8:40–56"]]],[88,"Jesus Heals the Blind and the Mute",[["Mt","Matthew 9:27–34"]]],[89,"A Prophet Without Honor",[["Mt","Matthew 13:53–58"],["Mk","Mark 6:1–6"]]],[90,"The Harvest Is Plentiful",[["Mt","Matthew 9:35–38"]]]]},{"d":14,"t":"The Twelve Sent Out","v":87,"e":[[91,"The Mission of the Twelve",[["Mt","Matthew 10:1–11:1"],["Mk","Mark 6:7–13"],["Lk","Luke 9:1–6"]]],[92,"The Beheading of John the Baptist",[["Mt","Matthew 14:1–12"],["Mk","Mark 6:14–29"],["Lk","Luke 9:7–9"]]]]},{"d":15,"t":"Five Loaves and Two Fish","v":80,"e":[[93,"The Feeding of the Five Thousand",[["Mt","Matthew 14:13–21"],["Mk","Mark 6:30–44"],["Lk","Luke 9:10–17"],["Jn","John 6:1–14"]]],[94,"Jesus Walks on Water",[["Mt","Matthew 14:22–33"],["Mk","Mark 6:45–52"],["Jn","John 6:15–21"]]],[95,"Jesus Heals at Gennesaret",[["Mt","Matthew 14:34–36"],["Mk","Mark 6:53–56"]]]]},{"d":16,"t":"The Bread of Life","v":94,"e":[[96,"The Bread of Life",[["Jn","John 6:22–71"]]],[97,"The Tradition of the Elders",[["Mt","Matthew 15:1–20"],["Mk","Mark 7:1–23"],["Jn","John 7:1"]]]]},{"d":17,"t":"You Are the Christ","v":87,"e":[[98,"The Faith of the Canaanite (Syrophoenician) Woman",[["Mt","Matthew 15:21–28"],["Mk","Mark 7:24–30"]]],[99,"Jesus Heals a Deaf Man and Many Others",[["Mt","Matthew 15:29–31"],["Mk","Mark 7:31–37"]]],[100,"The Feeding of the Four Thousand",[["Mt","Matthew 15:32–39"],["Mk","Mark 8:1–10"]]],[101,"The Demand for a Sign",[["Mt","Matthew 16:1–4"],["Mk","Mark 8:11–12"]]],[102,"The Leaven of the Pharisees",[["Mt","Matthew 16:5–12"],["Mk","Mark 8:13–21"]]],[103,"Jesus Heals a Blind Man at Bethsaida",[["Mk","Mark 8:22–26"]]],[104,"Peter's Confession of Christ",[["Mt","Matthew 16:13–20"],["Mk","Mark 8:27–30"],["Lk","Luke 9:18–21"]]]]},{"d":18,"t":"The Transfiguration","v":88,"e":[[105,"Jesus Foretells His Death; Take Up Your Cross",[["Mt","Matthew 16:21–28"],["Mk","Mark 8:31–9:1"],["Lk","Luke 9:22–27"]]],[106,"The Transfiguration",[["Mt","Matthew 17:1–13"],["Mk","Mark 9:2–13"],["Lk","Luke 9:28–36"]]],[107,"Jesus Heals a Boy with a Demon",[["Mt","Matthew 17:14–21"],["Mk","Mark 9:14–29"],["Lk","Luke 9:37–43"]]]]},{"d":19,"t":"Who Is the Greatest?","v":94,"e":[[108,"Jesus Again Foretells His Death",[["Mt","Matthew 17:22–23"],["Mk","Mark 9:30–32"],["Lk","Luke 9:44–45"]]],[109,"The Temple Tax",[["Mt","Matthew 17:24–27"]]],[110,"Who Is the Greatest?",[["Mt","Matthew 18:1–5"],["Mk","Mark 9:33–37"],["Lk","Luke 9:46–48"]]],[111,"Whoever Is Not Against Us Is For Us",[["Mk","Mark 9:38–41"],["Lk","Luke 9:49–50"]]],[112,"Temptations to Sin; The Lost Sheep",[["Mt","Matthew 18:6–14"],["Mk","Mark 9:42–50"]]],[113,"A Brother Who Sins; The Unforgiving Servant",[["Mt","Matthew 18:15–35"]]],[114,"Jesus' Brothers Disbelieve; Going Up to the Feast",[["Jn","John 7:2–10"]]],[115,"Samaritans Reject Jesus",[["Lk","Luke 9:51–56"]]],[116,"The Cost of Following Jesus",[["Mt","Matthew 8:19–22"],["Lk","Luke 9:57–62"]]]]},{"d":20,"t":"The Light of the World","v":102,"e":[[117,"Jesus Teaches at the Feast of Tabernacles",[["Jn","John 7:11–52"]]],[118,"The Woman Caught in Adultery",[["Jn","John 7:53–8:11"]]],[119,"The Light of the World; Before Abraham Was, I Am",[["Jn","John 8:12–59"]]]]},{"d":21,"t":"Who Is My Neighbor?","v":96,"e":[[120,"Jesus Sends Out the Seventy-Two",[["Lk","Luke 10:1–24"]]],[121,"The Parable of the Good Samaritan",[["Lk","Luke 10:25–37"]]],[122,"Martha and Mary",[["Lk","Luke 10:38–42"]]],[123,"The Lord's Prayer; Ask, Seek, Knock",[["Lk","Luke 11:1–13"]]],[124,"A House Divided; The Sign of Jonah; The Lamp of the Body",[["Lk","Luke 11:14–36"]]],[125,"Woes to the Pharisees and Experts in the Law",[["Lk","Luke 11:37–54"]]]]},{"d":22,"t":"Do Not Worry","v":80,"e":[[126,"Beware the Leaven of the Pharisees",[["Lk","Luke 12:1–12"]]],[127,"The Parable of the Rich Fool",[["Lk","Luke 12:13–21"]]],[128,"Do Not Worry",[["Lk","Luke 12:22–34"]]],[129,"Be Ready for the Master's Return",[["Lk","Luke 12:35–48"]]],[130,"Not Peace but Division",[["Lk","Luke 12:49–59"]]],[131,"Repent or Perish; The Barren Fig Tree",[["Lk","Luke 13:1–9"]]],[132,"Jesus Heals a Crippled Woman on the Sabbath",[["Lk","Luke 13:10–21"]]]]},{"d":23,"t":"The Good Shepherd","v":97,"e":[[133,"Jesus Heals a Man Born Blind",[["Jn","John 9:1–41"]]],[134,"The Good Shepherd",[["Jn","John 10:1–21"]]],[135,"Jesus at the Feast of Dedication",[["Jn","John 10:22–39"]]],[136,"Jesus Withdraws Beyond the Jordan",[["Jn","John 10:40–42"]]],[137,"The Narrow Door; Lament over Jerusalem",[["Lk","Luke 13:22–35"]]]]},{"d":24,"t":"Lost and Found","v":98,"e":[[138,"Jesus at a Pharisee's House; The Great Banquet",[["Lk","Luke 14:1–24"]]],[139,"The Cost of Discipleship",[["Lk","Luke 14:25–35"]]],[140,"The Lost Sheep, the Lost Coin, and the Lost Son",[["Lk","Luke 15:1–32"]]],[141,"The Parable of the Shrewd Manager",[["Lk","Luke 16:1–18"]]],[142,"The Rich Man and Lazarus",[["Lk","Luke 16:19–31"]]]]},{"d":25,"t":"I Am the Resurrection and the Life","v":91,"e":[[143,"Sin, Faith, and Duty",[["Lk","Luke 17:1–10"]]],[144,"The Raising of Lazarus",[["Jn","John 11:1–44"]]],[145,"The Plot to Kill Jesus",[["Jn","John 11:45–54"]]],[146,"Ten Lepers Healed",[["Lk","Luke 17:11–19"]]],[147,"The Coming of the Kingdom",[["Lk","Luke 17:20–37"]]]]},{"d":26,"t":"Let the Little Children Come","v":91,"e":[[148,"The Persistent Widow; The Pharisee and the Tax Collector",[["Lk","Luke 18:1–14"]]],[149,"Teaching About Divorce",[["Mt","Matthew 19:1–12"],["Mk","Mark 10:1–12"]]],[150,"Jesus Blesses the Children",[["Mt","Matthew 19:13–15"],["Mk","Mark 10:13–16"],["Lk","Luke 18:15–17"]]],[151,"The Rich Young Ruler",[["Mt","Matthew 19:16–30"],["Mk","Mark 10:17–31"],["Lk","Luke 18:18–30"]]]]},{"d":27,"t":"To Seek and to Save the Lost","v":95,"e":[[152,"The Workers in the Vineyard",[["Mt","Matthew 20:1–16"]]],[153,"Jesus a Third Time Foretells His Death",[["Mt","Matthew 20:17–19"],["Mk","Mark 10:32–34"],["Lk","Luke 18:31–34"]]],[154,"The Request of James and John",[["Mt","Matthew 20:20–28"],["Mk","Mark 10:35–45"]]],[155,"Jesus Heals Blind Bartimaeus",[["Mt","Matthew 20:29–34"],["Mk","Mark 10:46–52"],["Lk","Luke 18:35–43"]]],[156,"Zacchaeus",[["Lk","Luke 19:1–10"]]],[157,"The Parable of the Ten Minas",[["Lk","Luke 19:11–27"]]]]},{"d":28,"t":"Hosanna!","v":95,"e":[[158,"Jesus Arrives at Bethany",[["Jn","John 11:55–12:1"]]],[159,"Mary Anoints Jesus at Bethany",[["Mt","Matthew 26:6–13"],["Mk","Mark 14:3–9"],["Jn","John 12:2–8"]]],[160,"The Plot Against Lazarus",[["Jn","John 12:9–11"]]],[161,"The Triumphal Entry",[["Mt","Matthew 21:1–11"],["Mk","Mark 11:1–11"],["Lk","Luke 19:28–44"],["Jn","John 12:12–19"]]],[162,"Jesus Curses the Fig Tree",[["Mt","Matthew 21:18–19"],["Mk","Mark 11:12–14"]]],[163,"Jesus Cleanses the Temple",[["Mt","Matthew 21:12–17"],["Mk","Mark 11:15–18"],["Lk","Luke 19:45–48"]]]]},{"d":29,"t":"By What Authority?","v":104,"e":[[164,"Some Greeks Seek Jesus; The Son of Man Lifted Up",[["Jn","John 12:20–36"]]],[165,"The Unbelief of the People",[["Jn","John 12:37–50"]]],[166,"The Lesson of the Withered Fig Tree",[["Mt","Matthew 21:20–22"],["Mk","Mark 11:19–26"]]],[167,"Jesus' Authority Challenged",[["Mt","Matthew 21:23–27"],["Mk","Mark 11:27–33"],["Lk","Luke 20:1–8"]]],[168,"The Parable of the Two Sons",[["Mt","Matthew 21:28–32"]]],[169,"The Parable of the Wicked Tenants",[["Mt","Matthew 21:33–46"],["Mk","Mark 12:1–12"],["Lk","Luke 20:9–19"]]]]},{"d":30,"t":"The Greatest Commandment","v":96,"e":[[170,"The Parable of the Wedding Banquet",[["Mt","Matthew 22:1–14"]]],[171,"Paying Taxes to Caesar",[["Mt","Matthew 22:15–22"],["Mk","Mark 12:13–17"],["Lk","Luke 20:20–26"]]],[172,"The Sadducees and the Resurrection",[["Mt","Matthew 22:23–33"],["Mk","Mark 12:18–27"],["Lk","Luke 20:27–40"]]],[173,"The Greatest Commandment",[["Mt","Matthew 22:34–40"],["Mk","Mark 12:28–34"]]],[174,"Whose Son Is the Christ?",[["Mt","Matthew 22:41–46"],["Mk","Mark 12:35–37"],["Lk","Luke 20:41–44"]]]]},{"d":31,"t":"Woes and Warnings","v":95,"e":[[175,"Woes to the Scribes and Pharisees",[["Mt","Matthew 23:1–39"],["Mk","Mark 12:38–40"],["Lk","Luke 20:45–47"]]],[176,"The Poor Widow's Offering",[["Mk","Mark 12:41–44"],["Lk","Luke 21:1–4"]]],[177,"The Olivet Discourse: Signs of the End",[["Mt","Matthew 24:1–14"],["Mk","Mark 13:1–13"],["Lk","Luke 21:5–19"]]]]},{"d":32,"t":"Stay Awake","v":91,"e":[[178,"The Olivet Discourse: The Abomination of Desolation",[["Mt","Matthew 24:15–28"],["Mk","Mark 13:14–23"],["Lk","Luke 21:20–24"]]],[179,"The Olivet Discourse: The Coming of the Son of Man",[["Mt","Matthew 24:29–31"],["Mk","Mark 13:24–27"],["Lk","Luke 21:25–28"]]],[180,"The Olivet Discourse: The Lesson of the Fig Tree",[["Mt","Matthew 24:32–35"],["Mk","Mark 13:28–31"],["Lk","Luke 21:29–33"]]],[181,"The Olivet Discourse: Stay Awake",[["Mt","Matthew 24:36–51"],["Mk","Mark 13:32–37"],["Lk","Luke 21:34–36"]]],[182,"The Parable of the Ten Virgins",[["Mt","Matthew 25:1–13"]]]]},{"d":33,"t":"From the Talents to the Towel","v":100,"e":[[183,"The Parable of the Talents",[["Mt","Matthew 25:14–30"]]],[184,"The Sheep and the Goats",[["Mt","Matthew 25:31–46"]]],[185,"Jesus Teaches Daily in the Temple",[["Lk","Luke 21:37–38"]]],[186,"The Plot to Kill Jesus",[["Mt","Matthew 26:1–5"],["Mk","Mark 14:1–2"],["Lk","Luke 22:1–2"]]],[187,"Judas Agrees to Betray Jesus",[["Mt","Matthew 26:14–16"],["Mk","Mark 14:10–11"],["Lk","Luke 22:3–6"]]],[188,"Preparing the Passover",[["Mt","Matthew 26:17–19"],["Mk","Mark 14:12–16"],["Lk","Luke 22:7–13"]]],[189,"The Passover Begins",[["Mt","Matthew 26:20"],["Mk","Mark 14:17"],["Lk","Luke 22:14–16"]]],[190,"The Dispute About Greatness",[["Lk","Luke 22:24–30"]]],[191,"Jesus Washes the Disciples' Feet",[["Jn","John 13:1–20"]]]]},{"d":34,"t":"The Lord's Supper","v":108,"e":[[192,"Jesus Identifies His Betrayer",[["Mt","Matthew 26:21–25"],["Mk","Mark 14:18–21"],["Lk","Luke 22:21–23"],["Jn","John 13:21–30"]]],[193,"The Lord's Supper",[["Mt","Matthew 26:26–29"],["Mk","Mark 14:22–25"],["Lk","Luke 22:17–20"]]],[194,"A New Commandment",[["Jn","John 13:31–35"]]],[195,"Jesus Predicts Peter's Denial",[["Mt","Matthew 26:31–35"],["Mk","Mark 14:27–31"],["Lk","Luke 22:31–38"],["Jn","John 13:36–38"]]],[196,"The Way, the Truth, and the Life; The Promise of the Spirit",[["Jn","John 14:1–31"]]],[197,"The Vine and the Branches",[["Jn","John 15:1–17"]]]]},{"d":35,"t":"Not My Will, but Yours","v":102,"e":[[198,"The World's Hatred",[["Jn","John 15:18–16:4"]]],[199,"The Work of the Spirit; Sorrow Turned to Joy",[["Jn","John 16:5–33"]]],[200,"Jesus' High Priestly Prayer",[["Jn","John 17:1–26"]]],[201,"Jesus Prays in Gethsemane",[["Mt","Matthew 26:30, 36–46"],["Mk","Mark 14:26, 32–42"],["Lk","Luke 22:39–46"],["Jn","John 18:1"]]]]},{"d":36,"t":"Betrayed and Denied","v":104,"e":[[202,"The Betrayal and Arrest of Jesus",[["Mt","Matthew 26:47–56"],["Mk","Mark 14:43–52"],["Lk","Luke 22:47–53"],["Jn","John 18:2–12"]]],[203,"Jesus Before Annas",[["Jn","John 18:13–14, 19–23"]]],[204,"Jesus Before Caiaphas and the Council",[["Mt","Matthew 26:57, 59–68"],["Mk","Mark 14:53, 55–65"],["Lk","Luke 22:54, 63–65"],["Jn","John 18:24"]]],[205,"Peter Denies Jesus",[["Mt","Matthew 26:58, 69–75"],["Mk","Mark 14:54, 66–72"],["Lk","Luke 22:55–62"],["Jn","John 18:15–18, 25–27"]]]]},{"d":37,"t":"Jesus Before Pilate","v":101,"e":[[206,"The Council Condemns Jesus at Daybreak",[["Mt","Matthew 27:1"],["Lk","Luke 22:66–71"]]],[207,"Judas Hangs Himself",[["Mt","Matthew 27:3–10"]]],[208,"Jesus Before Pilate",[["Mt","Matthew 27:2, 11–14"],["Mk","Mark 15:1–5"],["Lk","Luke 23:1–5"],["Jn","John 18:28–38"]]],[209,"Jesus Before Herod",[["Lk","Luke 23:6–12"]]],[210,"Barabbas Released; Jesus Sentenced",[["Mt","Matthew 27:15–26"],["Mk","Mark 15:6–15"],["Lk","Luke 23:13–25"],["Jn","John 18:39–19:16"]]]]},{"d":38,"t":"It Is Finished","v":94,"e":[[211,"The Soldiers Mock Jesus",[["Mt","Matthew 27:27–30"],["Mk","Mark 15:16–19"]]],[212,"The Way to the Cross",[["Mt","Matthew 27:31–34"],["Mk","Mark 15:20–23"],["Lk","Luke 23:26–32"],["Jn","John 19:17"]]],[213,"The Crucifixion",[["Mt","Matthew 27:35–44"],["Mk","Mark 15:24–32"],["Lk","Luke 23:33–43"],["Jn","John 19:18–27"]]],[214,"The Death of Jesus",[["Mt","Matthew 27:45–56"],["Mk","Mark 15:33–41"],["Lk","Luke 23:44–49"],["Jn","John 19:28–30"]]]]},{"d":39,"t":"He Is Risen","v":91,"e":[[215,"Jesus' Side Is Pierced",[["Jn","John 19:31–37"]]],[216,"The Burial of Jesus",[["Mt","Matthew 27:57–61"],["Mk","Mark 15:42–47"],["Lk","Luke 23:50–56"],["Jn","John 19:38–42"]]],[217,"The Guard at the Tomb",[["Mt","Matthew 27:62–66"]]],[218,"The Empty Tomb",[["Mt","Matthew 28:1–8"],["Mk","Mark 16:1–8"],["Lk","Luke 24:1–12"],["Jn","John 20:1–10"]]],[219,"Jesus Appears to Mary Magdalene",[["Mk","Mark 16:9–11"],["Jn","John 20:11–18"]]],[220,"Jesus Appears to the Other Women",[["Mt","Matthew 28:9–10"]]],[221,"The Guards' Report",[["Mt","Matthew 28:11–15"]]]]},{"d":40,"t":"Go and Make Disciples","v":93,"e":[[222,"On the Road to Emmaus",[["Mk","Mark 16:12–13"],["Lk","Luke 24:13–35"]]],[223,"Jesus Appears to the Disciples",[["Mk","Mark 16:14"],["Lk","Luke 24:36–43"],["Jn","John 20:19–25"]]],[224,"Jesus Appears to Thomas",[["Jn","John 20:26–29"]]],[225,"The Purpose of John's Gospel",[["Jn","John 20:30–31"]]],[226,"Jesus Appears by the Sea of Galilee",[["Jn","John 21:1–14"]]],[227,"Jesus Restores Peter",[["Jn","John 21:15–23"]]],[228,"The Great Commission",[["Mt","Matthew 28:16–20"],["Mk","Mark 16:15–18"]]],[229,"Jesus Opens Their Minds to the Scriptures",[["Lk","Luke 24:44–49"]]],[230,"The Ascension",[["Mk","Mark 16:19–20"],["Lk","Luke 24:50–53"]]],[231,"Conclusion of John's Gospel",[["Jn","John 21:24–25"]]]]}];
+const COL={Mt:'var(--mt)',Mk:'var(--mk)',Lk:'var(--lk)',Jn:'var(--jn)'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* "Luke 3:19–20, 4:14" -> "Luke 3:19-20; Luke 4:14" */
+function bgq(label){
+  const sp=label.indexOf(' '),book=label.slice(0,sp);let ch='';
+  return label.slice(sp+1).split(', ').map(p=>{p=p.replace(/\u2013/g,'-');if(p.includes(':'))ch=p.split(':')[0];else p=ch+':'+p;return book+' '+p}).join('; ');
+}
+let VER='ESV';try{VER=localStorage.getItem('gospels40-ver')||'ESV'}catch(e){}
+function setLinks(){document.querySelectorAll('a.bg').forEach(a=>{a.href='https://www.biblegateway.com/passage/?search='+encodeURIComponent(a.dataset.q)+'&version='+encodeURIComponent(VER)})}
+const TOTAL=DAYS.reduce((a,d)=>a+d.e.length,0);
+const dayOfEv={};DAYS.forEach(d=>d.e.forEach(e=>dayOfEv[e[0]]=d.d));
+let done=new Set(), ready=false, store=null;
+const LKEY='gospels40-progress-v1';
+
+$('#grid').innerHTML=DAYS.map(d=>`<button class="cell" data-d="${d.d}" aria-label="Day ${d.d}: ${esc(d.t)}"><i></i><b>${d.d}</b></button>`).join('');
+$('#days').innerHTML=DAYS.map(d=>`<section class="day" id="day-${d.d}" data-d="${d.d}">
+<div class="dh"><input type="checkbox" class="chk dc" data-d="${d.d}" aria-label="Day ${d.d} complete" disabled>
+<span class="dn">Day ${d.d}</span><div class="dt"><h2>${esc(d.t)}</h2><div class="dm"><span class="cnt">0 of ${d.e.length}</span> events · ${d.v} verses · #${d.e[0][0]}–#${d.e[d.e.length-1][0]}</div></div>
+<button class="tog" aria-expanded="false" aria-label="Show events">›</button></div>
+<ul class="ev">${d.e.map(e=>`<li data-n="${e[0]}"><input type="checkbox" class="chk ec" id="e${e[0]}" data-n="${e[0]}" disabled><label for="e${e[0]}"><div class="et"><small>#${e[0]}</small>${esc(e[1])}</div><div class="rf">${e[2].map(r=>`<a class="bg" data-q="${esc(bgq(r[1]))}" href="#" target="_blank" rel="noopener" style="color:${COL[r[0]]}">${esc(r[1])}</a>`).join('')}${e[2].length>1?`<a class="bg all" data-q="${esc(e[2].map(r=>bgq(r[1])).join('; '))}" href="#" target="_blank" rel="noopener">Read all ${e[2].length} together</a>`:''}</div></label></li>`).join('')}</ul></section>`).join('');
+
+$('#ver').value=VER;setLinks();
+$('#ver').addEventListener('change',e=>{VER=e.target.value;try{localStorage.setItem('gospels40-ver',VER)}catch(x){}setLinks()});
+
+function render(){
+  let full=0,next=null;
+  DAYS.forEach(d=>{
+    const n=d.e.filter(e=>done.has(e[0])).length, all=n===d.e.length;
+    if(all)full++;else if(next===null)next=d.d;
+    const sec=document.getElementById('day-'+d.d);
+    const dc=sec.querySelector('.dc');dc.checked=all;dc.indeterminate=n>0&&!all;
+    sec.querySelector('.cnt').textContent=n+' of '+d.e.length;
+    sec.querySelectorAll('.ec').forEach(c=>{const on=done.has(+c.dataset.n);c.checked=on;c.closest('li').classList.toggle('on',on)});
+    const cell=document.querySelector('.cell[data-d="'+d.d+'"]');
+    cell.classList.toggle('done',all);cell.querySelector('i').style.height=all?'0':(100*n/d.e.length)+'%';
+  });
+  document.querySelectorAll('.cell').forEach(c=>c.classList.toggle('next',+c.dataset.d===next));
+  $('#pct').textContent=Math.round(100*done.size/TOTAL)+'%';
+  $('#sum').textContent=full+' of 40 days · '+done.size+' of '+TOTAL+' events';
+  const g=$('#go');g.textContent=next?'Go to Day '+next:'Finished all 40 days';g.dataset.d=next||40;
+}
+function openDay(d,scroll){
+  const s=document.getElementById('day-'+d);if(!s)return;
+  s.classList.add('open');s.querySelector('.tog').setAttribute('aria-expanded','true');
+  if(scroll)s.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
+}
+function setStatus(t){$('#status').textContent=t}
+function enable(){ready=true;document.querySelectorAll('.chk').forEach(c=>c.disabled=false)}
+
+/* ---- saving ---- */
+const writing={},dirty={};
+async function saveDay(d){
+  if(!store){try{localStorage.setItem(LKEY,JSON.stringify([...done]))}catch(e){}return}
+  if(writing[d]){dirty[d]=true;return}
+  writing[d]=true;setStatus('Saving…');
+  try{
+    do{dirty[d]=false;
+      const list=DAYS[d-1].e.map(e=>e[0]).filter(n=>done.has(n));
+      await store.doc('day-'+String(d).padStart(2,'0')).set({day:d,done:list});
+    }while(dirty[d]);
+    setStatus('Saved to your account. Your checkmarks are private to you.');
+  }catch(e){setStatus('Couldn’t save just now. Your last change may not be kept; try again in a moment.')}
+  writing[d]=false;
+}
+function change(nums,on){
+  if(!ready)return;
+  const days=new Set();
+  nums.forEach(n=>{on?done.add(n):done.delete(n);days.add(dayOfEv[n])});
+  render();days.forEach(saveDay);
+}
+
+/* ---- events ---- */
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.classList.contains('ec'))change([+t.dataset.n],t.checked);
+  else if(t.classList.contains('dc')){const d=DAYS[t.dataset.d-1];change(d.e.map(x=>x[0]),t.checked)}
+});
+document.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('.chk')||t.closest('.ev'))return;
+  const cell=t.closest('.cell');if(cell){openDay(cell.dataset.d,true);return}
+  const dh=t.closest('.dh');
+  if(dh){const s=dh.parentElement,o=!s.classList.contains('open');s.classList.toggle('open',o);s.querySelector('.tog').setAttribute('aria-expanded',String(o))}
+});
+$('#go').addEventListener('click',()=>openDay($('#go').dataset.d,true));
+$('#exp').addEventListener('click',()=>{const any=document.querySelector('.day:not(.open)');document.querySelectorAll('.day').forEach(s=>{s.classList.toggle('open',!!any);s.querySelector('.tog').setAttribute('aria-expanded',String(!!any))});$('#exp').textContent=any?'Collapse all':'Expand all'});
+$('#rs').addEventListener('click',()=>{$('#cf').classList.add('show');$('#rs').style.display='none'});
+$('#rsn').addEventListener('click',()=>{$('#cf').classList.remove('show');$('#rs').style.display=''});
+$('#rsy').addEventListener('click',()=>{$('#cf').classList.remove('show');$('#rs').style.display='';change([...done],false)});
+
+render();
+
+/* ---- load: account first, this device as fallback ---- */
+function useLocal(msg){
+  store=null;
+  try{done=new Set(JSON.parse(localStorage.getItem(LKEY)||'[]'))}catch(e){done=new Set()}
+  render();enable();setStatus(msg);
+  const f=DAYS.find(d=>d.e.some(e=>!done.has(e[0])));if(f)openDay(f.d,false);
+}
+(async()=>{
+  if(!window.claude){useLocal('Your progress is saved in this browser on this device.');return}
+  let settled=false;
+  const timer=setTimeout(()=>{if(!settled){settled=true;useLocal('Couldn’t reach your account, so progress is saved on this device for now.')}},10000);
+  try{
+    const db=window.claude?await window.claude.use('db'):null;
+    const user=window.claude?await window.claude.use('user'):null;
+    const id=user?await user.id():null;
+    if(!db||!id){if(!settled){settled=true;clearTimeout(timer);useLocal('Sign in to save progress to your account. For now it is saved on this device.')}return}
+    store=db.collection('data/users/'+id);
+    store.onSnapshot(snap=>{
+      if(settled&&!store)return;
+      const next=new Set();
+      snap.docs.forEach(s=>{const v=s.data();(v&&Array.isArray(v.done)?v.done:[]).forEach(n=>{if(dayOfEv[n])next.add(n)})});
+      if(!Object.values(writing).some(Boolean))done=next;
+      render();
+      if(!settled){settled=true;clearTimeout(timer);enable();
+        setStatus('Saved to your account. Your checkmarks are private to you.');
+        const f=DAYS.find(d=>d.e.some(e=>!done.has(e[0])));if(f)openDay(f.d,false)}
+    },err=>{if(!settled){settled=true;clearTimeout(timer);useLocal('Couldn’t load your account progress, so it is saved on this device for now.')}});
+  }catch(e){if(!settled){settled=true;clearTimeout(timer);useLocal('Progress is saved on this device for now.')}}
+})();
+}
+</script>
+</body>
+</html>
