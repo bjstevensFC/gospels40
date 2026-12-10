@@ -108,9 +108,9 @@ main{max-width:1080px;margin:0 auto;padding:clamp(20px,3vw,40px) max(5vw,16px) 6
 .ev .chk::after{width:6px;height:11px}
 .et{font-weight:500}.et small{color:var(--mute);font-weight:600;margin-right:6px}
 .rf{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;margin-top:2px}
-.rf a{white-space:nowrap;font-weight:500;color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent)}
+.rf a{font-weight:500;color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent)}
 .rf a:hover{text-decoration-color:currentColor}
-.rf a.all{color:var(--mute);font-weight:400}
+.rf .ref{white-space:nowrap}
 .ver{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--mute)}
 .ver select{font:inherit;font-size:16px;min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 li.on .et{color:var(--mute)}
@@ -136,10 +136,10 @@ li.on .et{color:var(--mute)}
 </section>
 <main>
   <div class="key"><span style="--c:var(--mt)">Matthew</span><span style="--c:var(--mk)">Mark</span><span style="--c:var(--lk)">Luke</span><span style="--c:var(--jn)">John</span>
-    <label class="ver" for="ver">Open passages in <select id="ver"><option>ESV</option><option>NIV</option><option>NLT</option><option>CSB</option><option>NASB</option><option>NKJV</option><option>KJV</option><option>NRSVUE</option></select> on Bible Gateway</label></div>
+    <label class="ver" for="ver">Open passages in <select id="ver"><option>ESV</option><option>NIV</option><option>NLT</option><option>CSB</option><option>NASB</option><option>NKJV</option><option>KJV</option><option>NRSVUE</option></select> in the Bible App (YouVersion)</label></div>
   <div id="days"></div>
   <div class="foot">
-    <span>Event numbers (#) match the printed guides. Read in any translation. Scripture links open Bible Gateway.</span>
+    <span>Event numbers (#) match the printed guides. Read in any translation. Scripture links open in the Bible App (YouVersion).</span>
     <span><button class="lnk" id="rs">Reset my progress</button>
       <span class="cf" id="cf">Clear every checkmark? <button class="no" id="rsy">Clear all</button><button id="rsn">Cancel</button></span></span>
   </div>
@@ -151,13 +151,25 @@ const DAYS=[{"d":1,"t":"In the Beginning","v":96,"e":[[1,"Luke's Purpose in Writ
 const COL={Mt:'var(--mt)',Mk:'var(--mk)',Lk:'var(--lk)',Jn:'var(--jn)'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-/* "Luke 3:19–20, 4:14" -> "Luke 3:19-20; Luke 4:14" */
-function bgq(label){
-  const sp=label.indexOf(' '),book=label.slice(0,sp);let ch='';
-  return label.slice(sp+1).split(', ').map(p=>{p=p.replace(/–/g,'-');if(p.includes(':'))ch=p.split(':')[0];else p=ch+':'+p;return book+' '+p}).join('; ');
+/* "Mark 8:31–9:1" -> "Mark 8:31–38" (MRK.8.31-38) and "9:1" (MRK.9.1): bible.com links can't cross a chapter */
+const BK={Matthew:'MAT',Mark:'MRK',Luke:'LUK',John:'JHN'};
+const LAST={'MAT.10':42,'MRK.8':38,'JHN.7':53,'JHN.11':57,'JHN.15':27,'JHN.18':40};
+const VID={ESV:[59,'ESV'],NIV:[111,'NIV'],NLT:[116,'NLT'],CSB:[1713,'CSB'],NASB:[2692,'NASB2020'],NKJV:[114,'NKJV'],KJV:[1,'KJV'],NRSVUE:[3523,'NRSVUE']};
+function yvParts(label){
+  const sp=label.indexOf(' '),book=label.slice(0,sp),b=BK[book];let ch='';const out=[];
+  label.slice(sp+1).split(', ').forEach(p=>{
+    const m=p.match(/^(\d+):(\d+)–(\d+):(\d+)$/);
+    if(m){const last=LAST[b+'.'+m[1]],one=m[4]==='1';
+      const tail=+m[2]===last?'':'–'+last;out.push([m[1]+':'+m[2]+tail,b+'.'+m[1]+'.'+m[2]+tail.replace('–','-')]);
+      out.push([m[3]+':'+(one?'1':'1–'+m[4]),b+'.'+m[3]+'.'+(one?'1':'1-'+m[4])]);
+      ch=m[3];return}
+    const t=p;if(p.includes(':'))ch=p.split(':')[0];else p=ch+':'+p;
+    const [c,v]=p.split(':');out.push([t,b+'.'+c+'.'+v.replace('–','-')]);
+  });
+  out[0][0]=book+' '+out[0][0];return out;
 }
 let VER='ESV';try{VER=localStorage.getItem('gospels40-ver')||'ESV'}catch(e){}
-function setLinks(){document.querySelectorAll('a.bg').forEach(a=>{a.href='https://www.biblegateway.com/passage/?search='+encodeURIComponent(a.dataset.q)+'&version='+encodeURIComponent(VER)})}
+function setLinks(){const v=VID[VER]||VID.ESV;document.querySelectorAll('a.bg').forEach(a=>{a.href='https://www.bible.com/bible/'+v[0]+'/'+a.dataset.p+'.'+v[1]})}
 const TOTAL=DAYS.reduce((a,d)=>a+d.e.length,0);
 const dayOfEv={};DAYS.forEach(d=>d.e.forEach(e=>dayOfEv[e[0]]=d.d));
 let done=new Set(), ready=false, store=null;
@@ -168,7 +180,7 @@ $('#days').innerHTML=DAYS.map(d=>`<section class="day" id="day-${d.d}" data-d="$
 <div class="dh"><input type="checkbox" class="chk dc" data-d="${d.d}" aria-label="Day ${d.d} complete" disabled>
 <span class="dn">Day ${d.d}</span><div class="dt"><h2>${esc(d.t)}</h2><div class="dm"><span class="cnt">0 of ${d.e.length}</span> events · ${d.v} verses · #${d.e[0][0]}–#${d.e[d.e.length-1][0]}</div></div>
 <button class="tog" aria-expanded="false" aria-label="Show events">›</button></div>
-<ul class="ev">${d.e.map(e=>`<li data-n="${e[0]}"><input type="checkbox" class="chk ec" id="e${e[0]}" data-n="${e[0]}" disabled><label for="e${e[0]}"><div class="et"><small>#${e[0]}</small>${esc(e[1])}</div><div class="rf">${e[2].map(r=>`<a class="bg" data-q="${esc(bgq(r[1]))}" href="#" target="_blank" rel="noopener" style="color:${COL[r[0]]}">${esc(r[1])}</a>`).join('')}${e[2].length>1?`<a class="bg all" data-q="${esc(e[2].map(r=>bgq(r[1])).join('; '))}" href="#" target="_blank" rel="noopener">Read all ${e[2].length} together</a>`:''}</div></label></li>`).join('')}</ul></section>`).join('');
+<ul class="ev">${d.e.map(e=>`<li data-n="${e[0]}"><input type="checkbox" class="chk ec" id="e${e[0]}" data-n="${e[0]}" disabled><label for="e${e[0]}"><div class="et"><small>#${e[0]}</small>${esc(e[1])}</div><div class="rf">${e[2].map(r=>`<span class="ref" style="color:${COL[r[0]]}">${yvParts(r[1]).map(x=>`<a class="bg" data-p="${x[1]}" href="#" target="_blank" rel="noopener">${esc(x[0])}</a>`).join(', ')}</span>`).join('')}</div></label></li>`).join('')}</ul></section>`).join('');
 
 $('#ver').value=VER;setLinks();
 $('#ver').addEventListener('change',e=>{VER=e.target.value;try{localStorage.setItem('gospels40-ver',VER)}catch(x){}setLinks()});
