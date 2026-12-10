@@ -63,7 +63,7 @@ body.out .hd{grid-template-columns:minmax(0,1fr)}
 .go:disabled{opacity:.6;cursor:wait}
 .msg{min-height:22px;margin-top:12px;font-size:14px}.msg.err{color:light-dark(#a32d2d,#e39191)}
 .help{margin-top:14px;font-size:13px;color:var(--mute)}
-.only-up{display:none}.up .only-up{display:block}
+.card:not(.up) .only-up{display:none}
 @media(max-width:720px){.hd{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}.cell{font-size:12px;border-radius:8px}}
 </style>
 <header class="band">
